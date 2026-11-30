@@ -11,7 +11,7 @@ export class GraphBuilder {
   readonly #nodes = new Map<string, CartographNode>();
   readonly #placeholders = new Set<string>();
   readonly #edges = new Map<string, CartographEdge>();
-  readonly #warnings: string[] = [];
+  readonly #warnings = new Set<string>();
 
   /**
    * Add a node, or fill in fields of an existing one. Fields that are already set are kept,
@@ -54,16 +54,21 @@ export class GraphBuilder {
   }
 
   warn(message: string): void {
-    if (!this.#warnings.includes(message)) this.#warnings.push(message);
+    this.#warnings.add(message);
+  }
+
+  /** Every distinct warning so far, in the order it was first raised. */
+  get warnings(): string[] {
+    return [...this.#warnings];
   }
 
   /** Nodes and edges sorted by id, so the output is the same no matter which file was read first. */
-  build(): { nodes: CartographNode[]; edges: CartographEdge[]; warnings: string[] } {
+  build(): { nodes: CartographNode[]; edges: CartographEdge[] } {
     const nodes = [...this.#nodes.values()].sort((a, b) => compare(a.id, b.id));
     const edges = [...this.#edges.values()].sort(
       (a, b) => compare(a.from, b.from) || compare(a.kind, b.kind) || compare(a.to, b.to) || compare(String(a.at ?? ''), String(b.at ?? '')),
     );
-    return { nodes, edges, warnings: [...this.#warnings] };
+    return { nodes, edges };
   }
 }
 

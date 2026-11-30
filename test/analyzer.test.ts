@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/analyzer/index.js';
+import { loadProgram } from '../src/analyzer/program.js';
 import type { Cartograph, EdgeKind } from '../src/schema.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -83,5 +84,15 @@ describe('analyze', () => {
 
   it('gives a clear error when there is no tsconfig', () => {
     expect(() => analyze({ project: fixture('missing.json') })).toThrow(/No tsconfig found/);
+  });
+});
+
+describe('memory', () => {
+  // Global types are most of what TypeScript loads for a small app, and the analyzer never asks for them.
+  it('loads no standard library and no @types package that the source does not import', () => {
+    const { program } = loadProgram({ project: fixture('tsconfig.json') });
+    const loaded = program.getSourceFiles().map((sf) => sf.fileName);
+    expect(loaded.filter((file) => /[\\/]typescript[\\/]lib[\\/]lib\.[\w.]+\.d\.ts$/.test(file))).toEqual([]);
+    expect(loaded.filter((file) => /[\\/]@types[\\/]node[\\/]/.test(file))).toEqual([]);
   });
 });

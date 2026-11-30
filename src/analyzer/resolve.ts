@@ -31,7 +31,8 @@ export interface Token {
   forwardRef?: boolean;
 }
 
-const MAX_DEPTH = 8;
+/** How many constants, spreads or wrappers are followed before giving up on a value. */
+export const MAX_DEPTH = 8;
 
 /**
  * Follows names back to what they mean: identifiers to class declarations across files and

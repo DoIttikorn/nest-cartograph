@@ -20,7 +20,7 @@ export function addClassDependencies(ctx: Context, from: string, cls: ClassInfo)
     const heritage: ts.ExpressionWithTypeArguments | undefined = owner.heritageClauses?.find(
       (h) => h.token === ts.SyntaxKind.ExtendsKeyword,
     )?.types[0];
-    const parent: ts.Declaration | undefined = heritage ? ctx.resolve.declarationOf(heritage.expression) : undefined;
+    const parent: ts.Declaration | undefined = heritage ? ctx.resolver.declarationOf(heritage.expression) : undefined;
     owner = parent && ts.isClassDeclaration(parent) ? parent : undefined;
   }
 
@@ -50,7 +50,7 @@ function injectedToken(
   const optional = decorators.some((d) => d.name === 'Optional');
 
   const inject = decorators.find((d) => d.name === 'Inject');
-  if (inject?.args[0]) return { token: ctx.resolve.token(inject.args[0]), optional };
+  if (inject?.args[0]) return { token: ctx.resolver.token(inject.args[0]), optional };
 
   const custom = decorators.find((d) => isCustomInject(d.name));
   if (custom) {
@@ -60,14 +60,14 @@ function injectedToken(
 
   // No decorator: Nest uses the parameter's type, which only works for classes.
   if (type && ts.isTypeReferenceNode(type)) {
-    const decl = ctx.resolve.declarationOf(type.typeName);
+    const decl = ctx.resolver.declarationOf(type.typeName);
     if (decl && ts.isClassDeclaration(decl)) {
-      const cls = ctx.resolve.classInfo(decl);
+      const cls = ctx.resolver.classInfo(decl);
       return { token: { id: cls.id, name: cls.name, cls }, optional };
     }
   }
   if (!optional) {
-    ctx.graph.warn(`${label} at ${ctx.resolve.where(node)} has no injection token: its type is not a class and there is no @Inject().`);
+    ctx.graph.warn(`${label} at ${ctx.resolver.where(node)} has no injection token: its type is not a class and there is no @Inject().`);
   }
   return undefined;
 }
