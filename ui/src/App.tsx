@@ -19,6 +19,7 @@ import { focus, type Depth, type Layer } from './focus.js';
 import { FocusNode } from './nodes/FocusNode.js';
 import { FocusPanel } from './panels/FocusPanel.js';
 import { RoutedEdge } from './edges/RoutedEdge.js';
+import { createLayoutEngine } from './elk.js';
 import { layout } from './layout.js';
 import { loadCartograph, readFile } from './load.js';
 import { ModuleNode } from './nodes/ModuleNode.js';
@@ -27,6 +28,7 @@ import { Inspector } from './panels/Inspector.js';
 import { IssuesList, Toolbar } from './panels/Toolbar.js';
 import { focusToFlow, toFlow, type FlowEdge, type FlowNode, type Level } from './toFlow.js';
 
+const elk = createLayoutEngine();
 const nodeTypes: NodeTypes = { module: ModuleNode, member: MemberNode, focus: FocusNode };
 
 /** Noise when following a request from controller to database: hidden until asked for. */
@@ -62,6 +64,7 @@ function Atlas({ map }: { map: Cartograph }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [issuesOpen, setIssuesOpen] = useState(false);
+  const [layoutError, setLayoutError] = useState<string>();
   // Focus mode: set by pressing Enter in the search box (or "Show flow" on a module), shows only the flow around it.
   const [target, setTarget] = useState<FocusTarget | null>(null);
   // Locked: nodes stay where the layout put them, and dragging anywhere pans the map.
@@ -88,8 +91,9 @@ function Atlas({ map }: { map: Cartograph }) {
     let cancelled = false;
     let stopWaiting: (() => void) | undefined;
     const flow = focused ? focusToFlow(focused) : toFlow(map, { level, hideExternal });
-    layout(flow.nodes, flow.edges).then((placed) => {
+    layout(elk, flow.nodes, flow.edges).then((placed) => {
       if (cancelled) return;
+      setLayoutError(undefined);
       setNodes(placed.nodes);
       setEdges(placed.edges);
       // Fit from the layout itself: right after a swap React Flow has not measured the new nodes, and
@@ -100,6 +104,8 @@ function Atlas({ map }: { map: Cartograph }) {
         void setViewport(viewport, { duration: framed.current ? 250 : 0 });
         framed.current = true;
       });
+    }, (e: Error) => {
+      if (!cancelled) setLayoutError(`Could not lay out the map: ${e.message}`);
     });
     return () => {
       cancelled = true;
@@ -215,6 +221,7 @@ function Atlas({ map }: { map: Cartograph }) {
           issuesOpen={issuesOpen}
           onIssues={() => setIssuesOpen((open) => !open)}
         />
+        {layoutError && <p className="cg-error">{layoutError}</p>}
         {issuesOpen && <IssuesList map={map} onSelect={select} />}
         {focused && target !== null && (
           <FocusPanel

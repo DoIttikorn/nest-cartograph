@@ -14,7 +14,7 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: fileURLToPath(new URL('../dist/ui', import.meta.url)),
     emptyOutDir: true,
-    // Everything, elkjs included, ends up inline in one file by design.
+    // Everything, the ELK worker's code included, ends up inline in one file by design.
     chunkSizeWarningLimit: 4096,
   },
 }));

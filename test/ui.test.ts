@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, it } from 'vitest';
 import { editorUrl } from '../ui/src/editor.js';
 import { focus, layerOf, type FocusOptions, type Layer } from '../ui/src/focus.js';
@@ -35,7 +36,7 @@ describe('toFlow', () => {
 describe('layout', () => {
   it('places every node, sizes module boxes around their children', async () => {
     const { nodes, edges } = toFlow(map, { level: 'full', hideExternal: false });
-    const placed = (await layout(nodes, edges)).nodes;
+    const placed = (await layout(new ELK(), nodes, edges)).nodes;
     const users = byName(placed, 'UsersModule');
     const service = byName(placed, 'UsersService');
     expect(placed.every((n) => Number.isFinite(n.position.x) && Number.isFinite(n.position.y))).toBe(true);
@@ -47,7 +48,7 @@ describe('layout', () => {
 
   it('routes edges in absolute coordinates, from the source border to the target border', async () => {
     const flow = toFlow(map, { level: 'full', hideExternal: false });
-    const placed = await layout(flow.nodes, flow.edges);
+    const placed = await layout(new ELK(), flow.nodes, flow.edges);
     const absolute = (id: string): { x: number; y: number; width: number; height: number } => {
       const node = placed.nodes.find((n) => n.id === id)!;
       const parent = node.parentId ? absolute(node.parentId) : { x: 0, y: 0 };

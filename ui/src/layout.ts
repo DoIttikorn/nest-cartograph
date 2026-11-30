@@ -1,8 +1,11 @@
-import ELK, { type ElkExtendedEdge, type ElkNode } from 'elkjs/lib/elk.bundled.js';
+import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js';
 import { labelSize } from './measure.js';
 import { MODULE_HEADER, type FlowEdge, type FlowNode, type XY } from './toFlow.js';
 
-const elk = new ELK();
+/** Whatever runs ELK: a web worker in the browser (`elk.ts`), the bundled build in tests. */
+export interface LayoutEngine {
+  layout(graph: ElkNode): Promise<ElkNode>;
+}
 
 export type Direction = 'RIGHT' | 'DOWN';
 
@@ -14,12 +17,17 @@ export type Direction = 'RIGHT' | 'DOWN';
  * to the edge's `container` node; they are turned into absolute coordinates for `RoutedEdge`.
  */
 export async function layout(
+  elk: LayoutEngine,
   nodes: FlowNode[],
   edges: FlowEdge[],
   direction: Direction = 'RIGHT',
 ): Promise<{ nodes: FlowNode[]; edges: FlowEdge[] }> {
   const children = new Map<string | undefined, FlowNode[]>();
-  for (const node of nodes) children.set(node.parentId, [...(children.get(node.parentId) ?? []), node]);
+  for (const node of nodes) {
+    const siblings = children.get(node.parentId);
+    if (siblings) siblings.push(node);
+    else children.set(node.parentId, [node]);
+  }
 
   const toElk = (node: FlowNode): ElkNode => {
     const inner = children.get(node.id);
