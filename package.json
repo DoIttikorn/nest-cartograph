@@ -47,6 +47,7 @@
     "dev:ui": "npm run build:cli && node dist/cli/index.js analyze -p test/fixtures/tsconfig.json -o ui/public/cartograph.json && vite --config ui/vite.config.ts",
     "test": "vitest run",
     "test:update": "vitest run -u",
+    "test:perf": "vitest run --config vitest.perf.config.ts --reporter=verbose",
     "lint": "oxlint src ui/src test website",
     "typecheck": "tsc -p tsconfig.json && tsc -p ui/tsconfig.json",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:pkg && npm run check:dogfood",

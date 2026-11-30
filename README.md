@@ -131,6 +131,7 @@ npm install
 npm run check          # everything that CI and the release run: lint, typecheck, test, build, package checks, and the CLI on the fixture app
 npm test               # analyzer golden test and UI logic tests (vitest)
 npm run test:update    # rewrites test/testdata/app.golden.json after an intended change
+npm run test:perf      # timing and memory tests on a generated 2,800-file app and a 32,000-node map; prints the numbers
 npm run lint           # oxlint
 npm run typecheck      # src/ and test/, then ui/
 npm run build          # tsc to dist/, then vite to dist/ui/index.html
@@ -146,17 +147,19 @@ src/
   index.ts      the package API: analyze(), findModuleCycles(), and the schema types
   cli/          index.ts (commands) · analyze.ts (step 1) · view.ts (step 2: server, browser) · html.ts (embeds the JSON in the UI)
   analyzer/     index.ts (the passes) · program.ts (tsconfig to ts.Program) · resolve.ts (names to classes, tokens, and arrays)
-                modules.ts (@Module, forRoot) · providers.ts (custom providers) · injection.ts (constructors, @Inject)
+                discover.ts (finds decorated classes) · modules.ts (@Module, forRoot) · providers.ts (custom providers) · injection.ts (constructors, @Inject)
                 context.ts (shared state) · ast.ts (syntax helpers)
   graph/        builder.ts (dedupe, placeholders, stable order) · cycles.ts (module cycles, with Tarjan's algorithm)
   schema.ts     the cartograph.json contract, shared with the UI
 ui/             React, React Flow (@xyflow/react), and elkjs, built by Vite into one HTML file
   src/          App.tsx · load.ts · toFlow.ts (JSON to nodes and edges) · layout.ts (ELK positions and edge routes)
-                focus.ts (the flow view: layers and filters) · editor.ts (editor links) · measure.ts (text widths)
+                elk.ts (runs ELK in a web worker) · focus.ts (the flow view: layers and filters)
+                editor.ts (editor links) · measure.ts (text widths)
                 nodes/ · edges/RoutedEdge.tsx · panels/
 test/
   fixtures/app    a NestJS app that covers every case in the analyzer table
   fixtures/cycle  two modules that import each other without forwardRef()
+  perf/           timing tests and the generator for their large inputs
   testdata/       golden output
 ```
 
