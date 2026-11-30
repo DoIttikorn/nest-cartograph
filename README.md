@@ -20,10 +20,10 @@ The analyzer does not run your app, so it needs no database, no environment vari
 
 nest-cartograph works in two steps, like `go test -coverprofile` followed by `go tool cover -html`:
 
-| Step | Command | Output |
-| --- | --- | --- |
-| 1. Analyze | `npx nest-cartograph analyze` | `cartograph.json` |
-| 2. View | `npx nest-cartograph view cartograph.json` | an interactive map at `http://127.0.0.1:4300` |
+| Step       | Command                                    | Output                                        |
+| ---------- | ------------------------------------------ | --------------------------------------------- |
+| 1. Analyze | `npx nest-cartograph analyze`              | `cartograph.json`                             |
+| 2. View    | `npx nest-cartograph view cartograph.json` | an interactive map at `http://127.0.0.1:4300` |
 
 With no command, `npx nest-cartograph` runs both steps and does not write `cartograph.json`.
 
@@ -70,18 +70,18 @@ An HTML file written with `-o` has no editor links. That file is meant to be sha
 
 Each row shows a NestJS pattern and what it becomes on the map.
 
-| In your code | On the map |
-| --- | --- |
-| `@Module({ imports, providers, controllers, exports })` | modules, what they own, and what they export |
-| `ConfigModule.forRoot(...)`, `TypeOrmModule.forFeature(...)` | an import labelled with the method |
-| `static forRoot() { return { module: ThisModule, providers, exports, global } }` | the providers and exports of the returned module |
-| `@Global()` | global modules |
-| `forwardRef(() => X)` in imports and `@Inject()` | dashed edges and cycle detection |
-| `[...SHARED_PROVIDERS]`, `providers: ORDERS_PROVIDERS`, `.concat()` | arrays held in constants, across files |
-| `useClass`, `useValue`, `useFactory` with `inject`, `useExisting` | custom providers |
-| constructor parameters, `@Inject(TOKEN)`, `@Optional()`, `@Inject()` properties | injection edges |
-| string tokens, `Symbol('x')`, constants that hold either | one node per token, shared by provider and consumer |
-| any decorator whose name starts with `Inject`, such as `@InjectRepository(User)` or `@InjectModel(Cat.name)` | a token named after the decorator call |
+| In your code                                                                                                 | On the map                                          |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `@Module({ imports, providers, controllers, exports })`                                                      | modules, what they own, and what they export        |
+| `ConfigModule.forRoot(...)`, `TypeOrmModule.forFeature(...)`                                                 | an import labelled with the method                  |
+| `static forRoot() { return { module: ThisModule, providers, exports, global } }`                             | the providers and exports of the returned module    |
+| `@Global()`                                                                                                  | global modules                                      |
+| `forwardRef(() => X)` in imports and `@Inject()`                                                             | dashed edges and cycle detection                    |
+| `[...SHARED_PROVIDERS]`, `providers: ORDERS_PROVIDERS`, `.concat()`                                          | arrays held in constants, across files              |
+| `useClass`, `useValue`, `useFactory` with `inject`, `useExisting`                                            | custom providers                                    |
+| constructor parameters, `@Inject(TOKEN)`, `@Optional()`, `@Inject()` properties                              | injection edges                                     |
+| string tokens, `Symbol('x')`, constants that hold either                                                     | one node per token, shared by provider and consumer |
+| any decorator whose name starts with `Inject`, such as `@InjectRepository(User)` or `@InjectModel(Cat.name)` | a token named after the decorator call              |
 
 The analyzer also warns about decorated classes that no module registers, injections that have no token, and anything that it cannot resolve.
 
@@ -96,20 +96,20 @@ The analyzer also warns about decorated classes that no module registers, inject
 `analyze` writes a file with this shape:
 
 ```jsonc
-{
-	"schemaVersion": 1,
-	"project": { "root": ".", "tsconfig": "tsconfig.json" },
-	"nodes": [
-		{ "id": "src/users/users.module.ts#UsersModule", "kind": "module", "name": "UsersModule", "file": "src/users/users.module.ts", "line": 6 },
-		{ "id": "src/users/users.service.ts#UsersService", "kind": "provider", "providerType": "class", "name": "UsersService", "file": "src/users/users.service.ts", "line": 8 }
-	],
-	"edges": [
-		{ "from": "src/app.module.ts#AppModule", "to": "src/users/users.module.ts#UsersModule", "kind": "imports" },
-		{ "from": "src/users/users.module.ts#UsersModule", "to": "src/users/users.service.ts#UsersService", "kind": "provides" }
-	],
-	"cycles": [{ "ids": ["..."], "names": ["UsersModule", "OrdersModule"], "guarded": true }],
-	"warnings": []
-}
+  {
+    "schemaVersion": 1,
+    "project": { "root": ".", "tsconfig": "tsconfig.json" },
+    "nodes": [
+      { "id": "src/users/users.module.ts#UsersModule", "kind": "module", "name": "UsersModule", "file": "src/users/users.module.ts", "line": 6 },
+      { "id": "src/users/users.service.ts#UsersService", "kind": "provider", "providerType": "class", "name": "UsersService", "file": "src/users/users.service.ts", "line": 8 }
+    ],
+    "edges": [
+      { "from": "src/app.module.ts#AppModule", "to": "src/users/users.module.ts#UsersModule", "kind": "imports" },
+      { "from": "src/users/users.module.ts#UsersModule", "to": "src/users/users.service.ts#UsersService", "kind": "provides" }
+    ],
+    "cycles": [{ "ids": ["..."], "names": ["UsersModule", "OrdersModule"], "guarded": true }],
+    "warnings": []
+  }
 ```
 
 Each edge has one of six kinds: `imports`, `provides`, `controls`, `exports`, `injects`, and `aliases`. The full types are in [`src/schema.ts`](src/schema.ts). The package also exports these types and the `analyze()` function:
@@ -141,7 +141,7 @@ node dist/cli/index.js -p test/fixtures/tsconfig.json   # runs the built CLI
 
 The tree below says what each part of the source does. Run `git ls-files src ui test` for every file.
 
-```
+```txt
 src/
   index.ts      the package API: analyze(), findModuleCycles(), and the schema types
   cli/          index.ts (commands) · analyze.ts (step 1) · view.ts (step 2: server, browser) · html.ts (embeds the JSON in the UI)
