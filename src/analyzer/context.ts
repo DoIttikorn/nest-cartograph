@@ -7,7 +7,7 @@ import type { ClassInfo, Resolver, Token } from './resolve.js';
 export interface Context {
   checker: ts.TypeChecker;
   graph: GraphBuilder;
-  resolve: Resolver;
+  resolver: Resolver;
   /** Ids of every class decorated with `@Module()` in the analysed source. */
   moduleClasses: Set<string>;
   /** `<owner id>\0<class id>` pairs whose dependencies were already read. */

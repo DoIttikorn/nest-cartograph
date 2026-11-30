@@ -3,7 +3,7 @@ import type { CartographNode } from '../schema.js';
 import { property, short, unwrap } from './ast.js';
 import { classNode, tokenNode, type Context } from './context.js';
 import { addClassDependencies } from './injection.js';
-import type { ClassInfo } from './resolve.js';
+import { MAX_DEPTH, type ClassInfo } from './resolve.js';
 
 /**
  * Register one entry of `providers: [...]` on a module:
@@ -11,10 +11,10 @@ import type { ClassInfo } from './resolve.js';
  */
 export function addProvider(ctx: Context, module: ClassInfo, expr: ts.Expression, depth = 0): void {
   const node = unwrap(expr);
-  if (depth > 8) return;
+  if (depth > MAX_DEPTH) return;
 
   if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
-    const cls = ctx.resolve.classOf(node);
+    const cls = ctx.resolver.classOf(node);
     if (cls) {
       ctx.graph.node(classNode(cls, 'provider'));
       ctx.graph.edge({ kind: 'provides', from: module.id, to: cls.id });
@@ -22,21 +22,21 @@ export function addProvider(ctx: Context, module: ClassInfo, expr: ts.Expression
       return;
     }
     // A constant holding a provider object.
-    const def = ctx.resolve.definitionOf(node);
+    const def = ctx.resolver.definitionOf(node);
     if (def) return addProvider(ctx, module, def, depth + 1);
   }
 
   if (!ts.isObjectLiteralExpression(node)) {
-    ctx.graph.warn(`Could not resolve the provider \`${short(node)}\` in ${module.name} at ${ctx.resolve.where(node)}.`);
+    ctx.graph.warn(`Could not resolve the provider \`${short(node)}\` in ${module.name} at ${ctx.resolver.where(node)}.`);
     return;
   }
 
   const provide = property(node, 'provide');
   if (!provide) {
-    ctx.graph.warn(`Provider without \`provide\` in ${module.name} at ${ctx.resolve.where(node)}.`);
+    ctx.graph.warn(`Provider without \`provide\` in ${module.name} at ${ctx.resolver.where(node)}.`);
     return;
   }
-  const token = ctx.resolve.token(provide);
+  const token = ctx.resolver.token(provide);
   const base: CartographNode = {
     id: token.id,
     kind: 'provider',
@@ -51,7 +51,7 @@ export function addProvider(ctx: Context, module: ClassInfo, expr: ts.Expression
   const useExisting = property(node, 'useExisting');
 
   if (useClass) {
-    const impl = ctx.resolve.classOf(useClass);
+    const impl = ctx.resolver.classOf(useClass);
     ctx.graph.node({ ...base, providerType: 'class', implementation: impl?.name ?? short(useClass) });
     // Nest builds `Impl`, so its constructor decides what the token depends on.
     if (impl) addClassDependencies(ctx, token.id, impl);
@@ -59,7 +59,7 @@ export function addProvider(ctx: Context, module: ClassInfo, expr: ts.Expression
     ctx.graph.node({ ...base, providerType: 'factory' });
     const inject = property(node, 'inject');
     if (inject) {
-      ctx.resolve.elementsOf(inject).forEach((dep, at) => {
+      ctx.resolver.elementsOf(inject).forEach((dep, at) => {
         let target: ts.Expression = dep;
         let optional = false;
         if (ts.isObjectLiteralExpression(dep)) {
@@ -69,13 +69,13 @@ export function addProvider(ctx: Context, module: ClassInfo, expr: ts.Expression
           target = tokenProp;
           optional = property(dep, 'optional')?.kind === ts.SyntaxKind.TrueKeyword;
         }
-        const t = ctx.resolve.token(target);
+        const t = ctx.resolver.token(target);
         ctx.graph.edge({ kind: 'injects', from: token.id, to: tokenNode(ctx, t), at, optional, forwardRef: t.forwardRef });
       });
     }
   } else if (useExisting) {
     ctx.graph.node({ ...base, providerType: 'alias' });
-    ctx.graph.edge({ kind: 'aliases', from: token.id, to: tokenNode(ctx, ctx.resolve.token(useExisting)) });
+    ctx.graph.edge({ kind: 'aliases', from: token.id, to: tokenNode(ctx, ctx.resolver.token(useExisting)) });
   } else {
     ctx.graph.node({ ...base, providerType: property(node, 'useValue') ? 'value' : 'unknown' });
   }

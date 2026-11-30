@@ -1,11 +1,12 @@
 import path from 'node:path';
 import { GraphBuilder } from '../graph/builder.js';
 import { findModuleCycles } from '../graph/cycles.js';
-import { SCHEMA_VERSION, type Cartograph } from '../schema.js';
+import { SCHEMA_VERSION, type Cartograph, type CartographEdge, type CartographNode } from '../schema.js';
 import type { Context } from './context.js';
-import { findDecoratedClasses, PROVIDER_DECORATORS, readModule } from './modules.js';
+import { findDecoratedClasses, PROVIDER_DECORATORS } from './discover.js';
+import { readModule } from './modules.js';
 import { loadProgram, type ProgramOptions } from './program.js';
-import { Resolver } from './resolve.js';
+import { Resolver, type ClassInfo } from './resolve.js';
 
 export type AnalyzeOptions = ProgramOptions;
 
@@ -23,16 +24,15 @@ export function analyze(options: AnalyzeOptions = {}): Cartograph {
   const ctx: Context = {
     checker: program.getTypeChecker(),
     graph,
-    resolve: new Resolver(program.getTypeChecker(), rootDir, (message) => graph.warn(message)),
+    resolver: new Resolver(program.getTypeChecker(), rootDir, (message) => graph.warn(message)),
     moduleClasses: new Set(),
     analysed: new Set(),
   };
 
   const found = findDecoratedClasses(ctx, sourceFiles);
   for (const info of found) if (info.decorators.has('Module')) readModule(ctx, info);
-  warnAboutLeftovers(ctx, found, sourceFiles.length);
-
-  const { nodes, edges, warnings } = graph.build();
+  const { nodes, edges } = graph.build();
+  warnAboutLeftovers(ctx, found, sourceFiles.length, nodes, edges);
   return {
     schemaVersion: SCHEMA_VERSION,
     project: {
@@ -42,15 +42,14 @@ export function analyze(options: AnalyzeOptions = {}): Cartograph {
     nodes,
     edges,
     cycles: findModuleCycles(nodes, edges),
-    warnings,
+    warnings: graph.warnings,
   };
 }
 
-function warnAboutLeftovers(ctx: Context, found: ReturnType<typeof findDecoratedClasses>, fileCount: number): void {
+function warnAboutLeftovers(ctx: Context, found: ClassInfo[], fileCount: number, nodes: CartographNode[], edges: CartographEdge[]): void {
   if (ctx.moduleClasses.size === 0) {
     ctx.graph.warn(`No @Module() classes found in ${fileCount} source file(s). Check the tsconfig's "include", or pass --project.`);
   }
-  const { nodes, edges } = ctx.graph.build();
   const owned = new Set(edges.filter((e) => e.kind === 'provides' || e.kind === 'controls').map((e) => e.to));
   const implementations = new Set(nodes.map((n) => n.implementation).filter(Boolean));
 

@@ -24,8 +24,22 @@ export interface LoadedProgram {
 
 const DEFAULT_EXCLUDE = [/\.(spec|test|e2e-spec)\.[cm]?tsx?$/];
 
-/** Options that make any NestJS source parse the way Nest compiles it, whatever the tsconfig says. */
-const REQUIRED: ts.CompilerOptions = { experimentalDecorators: true, noEmit: true, skipLibCheck: true };
+/**
+ * Options that hold whatever the tsconfig says: decorators parse the way Nest compiles them, and
+ * nothing is loaded that the analyzer never looks at.
+ *
+ * The analyzer follows names to declarations in the project and its dependencies. It never asks for
+ * a global type, so the standard library (`noLib`) and the `@types/*` packages that TypeScript adds
+ * on its own (`types`) are left out. On a small app those are most of the memory.
+ */
+const REQUIRED: ts.CompilerOptions = { experimentalDecorators: true, noEmit: true, skipLibCheck: true, noLib: true, types: [] };
+
+/** A compiler host that skips JSDoc comments: declaration files are full of them, and none is read. */
+function hostFor(options: ts.CompilerOptions): ts.CompilerHost {
+  const host = ts.createCompilerHost(options, true);
+  host.jsDocParsingMode = ts.JSDocParsingMode.ParseNone;
+  return host;
+}
 
 export function loadProgram(options: ProgramOptions): LoadedProgram {
   const exclude = options.exclude ?? DEFAULT_EXCLUDE;
@@ -38,12 +52,13 @@ export function loadProgram(options: ProgramOptions): LoadedProgram {
     const files = options.files.map((f) => path.resolve(f));
     const missing = files.filter((f) => !ts.sys.fileExists(f));
     if (missing.length > 0) throw new Error(`File not found: ${missing.join(', ')}`);
-    const program = ts.createProgram(files, {
+    const compilerOptions: ts.CompilerOptions = {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.NodeNext,
       moduleResolution: ts.ModuleResolutionKind.NodeNext,
       ...REQUIRED,
-    });
+    };
+    const program = ts.createProgram({ rootNames: files, options: compilerOptions, host: hostFor(compilerOptions) });
     return { program, rootDir: path.resolve(options.rootDir ?? process.cwd()), sourceFiles: program.getSourceFiles().filter(keep) };
   }
 
@@ -55,7 +70,12 @@ export function loadProgram(options: ProgramOptions): LoadedProgram {
   if (read.error) throw new Error(`Cannot read ${tsconfig}: ${ts.flattenDiagnosticMessageText(read.error.messageText, '\n')}`);
   const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, path.dirname(tsconfig), REQUIRED, tsconfig);
   if (parsed.fileNames.length === 0) throw new Error(`${tsconfig} does not include any source files.`);
-  const program = ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options, projectReferences: parsed.projectReferences });
+  const program = ts.createProgram({
+    rootNames: parsed.fileNames,
+    options: parsed.options,
+    projectReferences: parsed.projectReferences,
+    host: hostFor(parsed.options),
+  });
   return {
     program,
     rootDir: path.resolve(options.rootDir ?? path.dirname(tsconfig)),
