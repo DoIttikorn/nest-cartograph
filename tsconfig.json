@@ -16,5 +16,5 @@
     "noEmit": true
   },
   "include": ["src", "test"],
-  "exclude": ["test/ui.test.ts"]
+  "exclude": ["test/ui.test.ts", "test/perf"]
 }
